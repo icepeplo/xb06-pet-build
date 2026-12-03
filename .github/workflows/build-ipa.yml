@@ -1,4 +1,4 @@
-name: Build XB-06 IPA
+name: Build XB-06 IPA (Linux + Theos)
 
 on:
   push:
@@ -7,35 +7,59 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Compile and package unsigned IPA
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git curl make fakeroot dpkg python3 zip
+
+      - name: Install Theos
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Install iOS 12.4 SDK
+        run: |
+          if [ ! -d "$HOME/theos/sdks/iPhoneOS12.4.sdk" ]; then
+            rm -rf "$HOME/theos/sdks"
+            git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          fi
+          ls "$HOME/theos/sdks" | head
+
+      - name: Assemble Theos project
+        run: |
+          mkdir -p project/Sources project/Resources
+          cp theos/Makefile theos/control project/
+          cp Sources/main.m Sources/XB06AppDelegate.h Sources/XB06AppDelegate.m project/Sources/
+          cp Resources/index.html project/Resources/index.html
+          cp Info.plist project/Resources/Info.plist
+
+      - name: Compile with Theos
+        working-directory: project
+        run: |
+          export THEOS="$HOME/theos"
+          make clean || true
+          make package
+
+      - name: Convert deb to unsigned IPA
         run: |
           set -euo pipefail
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          mkdir -p build/Payload/XB06.app
-          xcrun -sdk iphoneos clang \
-            -arch arm64 \
-            -isysroot "$SDK" \
-            -miphoneos-version-min=11.0 \
-            -fobjc-arc \
-            -framework UIKit \
-            -framework WebKit \
-            -framework Foundation \
-            -o build/Payload/XB06.app/XB06 \
-            Sources/main.m Sources/XB06AppDelegate.m
-          cp Info.plist build/Payload/XB06.app/Info.plist
-          cp Resources/index.html build/Payload/XB06.app/index.html
-          cd build
-          ditto -c -k --keepParent Payload XB06-unsigned.ipa
+          mkdir -p extracted ipa/Payload
+          dpkg-deb -x project/packages/*.deb extracted
+          APP=$(find extracted -type d -name '*.app' | head -n 1)
+          if [ -z "$APP" ]; then echo "ERROR: no .app found in deb"; exit 1; fi
+          echo "Found app: $APP"
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry "$GITHUB_WORKSPACE/XB06-unsigned.ipa" Payload)
           ls -lh XB06-unsigned.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: XB06-unsigned-ipa
-          path: build/XB06-unsigned.ipa
+          path: XB06-unsigned.ipa
           if-no-files-found: error
