@@ -1,0 +1,8 @@
+Package: com.yourname.xb06
+Name: XB-06 Desktop Terminal
+Version: 1.0
+Architecture: iphoneos-arm
+Description: Landscape full-screen desktop terminal pet for iPhone 6 Plus
+Maintainer: Your Name
+Author: Your Name
+Section: Applications
