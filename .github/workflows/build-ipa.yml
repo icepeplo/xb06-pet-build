@@ -37,6 +37,7 @@ jobs:
           cp Sources/main.m Sources/XB06AppDelegate.h Sources/XB06AppDelegate.m project/Sources/
           cp Resources/index.html project/Resources/index.html
           cp Info.plist project/Resources/Info.plist
+          cp Info.plist project/Info.plist
 
       - name: Compile with Theos
         working-directory: project
