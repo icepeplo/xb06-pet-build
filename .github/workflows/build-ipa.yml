@@ -1,0 +1,41 @@
+name: Build XB-06 IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile and package unsigned IPA
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p build/Payload/XB06.app
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=11.0 \
+            -fobjc-arc \
+            -framework UIKit \
+            -framework WebKit \
+            -framework Foundation \
+            -o build/Payload/XB06.app/XB06 \
+            Sources/main.m Sources/XB06AppDelegate.m
+          cp Info.plist build/Payload/XB06.app/Info.plist
+          cp Resources/index.html build/Payload/XB06.app/index.html
+          cd build
+          ditto -c -k --keepParent Payload XB06-unsigned.ipa
+          ls -lh XB06-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XB06-unsigned-ipa
+          path: build/XB06-unsigned.ipa
+          if-no-files-found: error
