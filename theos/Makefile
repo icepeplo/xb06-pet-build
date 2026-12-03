@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 
 APPLICATION_NAME = XB06
 
-XB06_FILES = main.m XB06AppDelegate.m
+XB06_FILES = Sources/main.m Sources/XB06AppDelegate.m
 XB06_FRAMEWORKS = UIKit WebKit
 XB06_COCOA_FLAGS = -fobjc-arc
 
