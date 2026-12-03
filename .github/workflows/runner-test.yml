@@ -1,0 +1,3 @@
+name: RUNNER TEST
+on:/n  workflow_dispatch:/njobs:/n  test:/n    runs-on: ubuntu-latest
+    steps:/n      - run: echo test-ok
